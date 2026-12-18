@@ -33,6 +33,16 @@ jobs:
           cache: npm
           cache-dependency-path: practice-14/package-lock.json
       - run: npm ci
-      - run: npm run quality
+      - run: npm run release:check
         env:
           DATABASE_URL: postgresql://tip_app:tip_app@127.0.0.1:5432/tip_tasks_test
+      - run: docker build --tag tip-pr14:1.0.0 .
+      - name: Compose smoke and container evidence
+        env:
+          POSTGRES_PASSWORD: ci_ephemeral_practice
+        run: |
+          docker compose up --build --wait
+          docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+          npm run smoke
+          curl -fsS http://localhost:5505/api/health
+          docker compose logs --no-color --tail 8 api

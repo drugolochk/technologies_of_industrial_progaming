@@ -3,6 +3,8 @@ export function loadConfig(env = process.env) {
   const portRaw = env.API_PORT ?? "5505";
   const port = Number(portRaw);
   const databaseUrl = env.DATABASE_URL ?? "";
+  if (!["true", "false"].includes(env.ENABLE_DEBUG_RESET ?? "false"))
+    throw Error("ENABLE_DEBUG_RESET");
   const enableDebugReset = env.ENABLE_DEBUG_RESET === "true";
 
   if (typeof host !== "string" || host.trim() === "" || host.includes(" ") || host.length > 255) {

@@ -1,46 +1,39 @@
-import { pathToFileURL } from "node:url";
-
 import { createApp } from "./app.js";
-import { loadConfig } from "./config.js";
+import { readConfig } from "./config.js";
 import { createPool } from "./db.js";
-import { installLifecycle, createRequestTracker } from "./lifecycle.js";
+import { createShutdown, createRequestTracker } from "./lifecycle.js";
 import { createLogger } from "./logger.js";
 import { createStore } from "./store.js";
-
-const isEntry =
-  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
-
-if (isEntry) {
-  const config = loadConfig();
-  const pool = createPool(config.databaseUrl);
-  const store = createStore(pool);
-  const logger = createLogger();
+try {
+  const config = readConfig(process.env);
+  const logger = createLogger({ level: config.logLevel });
+  const pool = createPool(config.connectionString);
+  pool.on("error", () => logger.error("idle_database_error"));
   const tracker = createRequestTracker();
-  let accepting = true;
-
+  let ready = true;
   const app = createApp({
-    store,
-    enableDebugReset: config.enableDebugReset,
+    ...config,
     logger,
     tracker,
-    releaseVersion: config.releaseVersion,
-    getReady: () => accepting,
+    store: createStore(pool),
+    getReady: () => ready,
   });
-
-  const server = app.listen(config.port, config.host, () => {
-    logger.info("listen", { host: config.host, port: config.port });
-  });
-
-  const lifecycle = installLifecycle({
-    server,
-    pool,
-    tracker,
-    logger,
-    timeoutMs: config.shutdownTimeoutMs,
-    onStop: () => {
-      accepting = false;
-    },
-  });
-
-  app.locals.lifecycle = lifecycle;
+  const server = app.listen(config.port, config.host, () =>
+    logger.info("listen", { port: config.port, version: config.releaseVersion }),
+  );
+  const shutdown = createShutdown({ server, pool, logger, tracker });
+  for (const signal of ["SIGINT", "SIGTERM"])
+    process.once(signal, async () => {
+      ready = false;
+      try {
+        await shutdown(signal);
+        process.exitCode = 0;
+      } catch {
+        process.exitCode = 1;
+        process.exit(1);
+      }
+    });
+} catch {
+  createLogger().error("startup_failed");
+  process.exitCode = 1;
 }

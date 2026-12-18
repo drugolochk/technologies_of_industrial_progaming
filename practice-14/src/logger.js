@@ -1,43 +1,64 @@
-export function createLogger({ service = "tip-tasks-api" } = {}) {
-  function write(level, message, fields = {}) {
-    const line = {
-      ts: new Date().toISOString(),
-      level,
-      service,
-      message,
-      ...fields,
-    };
-
-    const output = level === "error" ? console.error : console.log;
-    output(JSON.stringify(line));
-  }
-
-  return {
-    info: (message, fields) => write("info", message, fields),
-    warn: (message, fields) => write("warn", message, fields),
-    error: (message, fields) => write("error", message, fields),
-  };
+import { randomUUID } from "node:crypto";
+import { performance } from "node:perf_hooks";
+const levels = ["debug", "info", "warn", "error"];
+const sensitive = /^(password|authorization|cookie|connectionString)$/i;
+function redact(value) {
+  if (Array.isArray(value)) return value.map(redact);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, sensitive.test(k) ? "[REDACTED]" : redact(v)]),
+    );
+  return value;
 }
-
-export function requestLogger(logger, tracker) {
+export function createLogger({
+  level = "info",
+  output = (line) => process.stdout.write(line),
+  clock = () => new Date(),
+} = {}) {
+  return Object.fromEntries(
+    levels.map((severity, i) => [
+      severity,
+      (event, fields = {}) => {
+        if (i >= levels.indexOf(level))
+          output(
+            JSON.stringify({
+              ...redact(fields),
+              timestamp: clock().toISOString(),
+              level: severity,
+              event,
+            }) + "\n",
+          );
+      },
+    ]),
+  );
+}
+export function requestLogger({
+  logger,
+  tracker,
+  createRequestId = randomUUID,
+  clock = () => performance.now(),
+}) {
   return (req, res, next) => {
-    const started = Date.now();
-    const requestId = req.headers["x-request-id"] ?? crypto.randomUUID();
-    req.requestId = requestId;
+    const start = clock(),
+      requestId = createRequestId(),
+      path = req.path;
     res.setHeader("X-Request-Id", requestId);
     tracker?.begin();
-
-    res.on("finish", () => {
+    let done = false;
+    function finish() {
+      if (done) return;
+      done = true;
       tracker?.end();
-      logger.info("request", {
+      logger.info("http_request", {
         requestId,
         method: req.method,
-        path: req.originalUrl,
+        path,
         status: res.statusCode,
-        durationMs: Date.now() - started,
+        durationMs: clock() - start,
       });
-    });
-
+    }
+    res.once("finish", finish);
+    res.once("close", finish);
     next();
   };
 }

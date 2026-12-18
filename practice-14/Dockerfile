@@ -9,7 +9,6 @@ ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
-COPY sql ./sql
 USER node
 EXPOSE 5505
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s CMD node -e "fetch('http://127.0.0.1:5505/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

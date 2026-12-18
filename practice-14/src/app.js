@@ -36,18 +36,18 @@ function handleOptions(req, res, next) {
 
 export function createApp(options = {}) {
   const store = options.store ?? createStore(options.pool);
-  const enableDebugReset = options.enableDebugReset ?? true;
+  const enableDebugReset = options.enableDebugReset ?? false;
   const app = express();
   const releaseVersion = options.releaseVersion ?? "1.0.0";
 
   app.disable("x-powered-by");
   app.use(applyCommonHeaders);
-  app.use(handleOptions);
 
-  if (options.logger && options.tracker) {
-    app.use(requestLogger(options.logger, options.tracker));
+  if (options.logger) {
+    app.use(requestLogger({ logger: options.logger, tracker: options.tracker }));
   }
 
+  app.use(handleOptions);
   app.use(
     "/health",
     createHealthRouter({
