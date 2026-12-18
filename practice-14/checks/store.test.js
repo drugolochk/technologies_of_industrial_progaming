@@ -22,12 +22,13 @@ test("reset выполняет команды одним client и COMMIT", asyn
 });
 
 test("ошибка reset делает ROLLBACK и release", async () => {
+  const failure = new Error("second delete failed");
   const calls = [];
   const client = {
     async query(text) {
       calls.push(String(text).startsWith("BEGIN") ? "BEGIN" : String(text).slice(0, 8));
-      if (String(text).startsWith("DELETE FROM public.tasks")) {
-        throw new Error("fail");
+      if (String(text).startsWith("DELETE FROM public.categories")) {
+        throw failure;
       }
       return { rows: [] };
     },
@@ -36,9 +37,11 @@ test("ошибка reset делает ROLLBACK и release", async () => {
     },
   };
 
-  await assert.rejects(() => createStore({ connect: async () => client }).reset());
-  assert.ok(calls.includes("ROLLBACK"));
-  assert.ok(calls.includes("release"));
+  await assert.rejects(
+    () => createStore({ connect: async () => client }).reset(),
+    (error) => error === failure,
+  );
+  assert.deepEqual(calls, ["BEGIN", "DELETE F", "DELETE F", "ROLLBACK", "release"]);
 });
 
 test("listTasks передаёт параметризованный запрос", async () => {

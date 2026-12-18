@@ -1,31 +1,17 @@
 import { Router } from "express";
-
 export function createHealthRouter({ store, releaseVersion, getReady }) {
   const router = Router();
-
-  router.get("/live", (req, res) => {
-    res.status(200).json({
-      data: { status: "live", version: releaseVersion },
-    });
-  });
-
-  router.get("/ready", async (req, res) => {
+  router.get("/live", (_req, res) => res.json({ status: "ok" }));
+  router.get("/ready", async (_req, res) => {
+    let ready = false;
     try {
-      if (getReady && !getReady()) {
-        res.status(503).json({
-          error: { code: "NOT_READY", message: "Сервис не готов принимать запросы." },
-        });
-        return;
-      }
-
-      await store.ping();
-      res.status(200).json({ data: { status: "ready", version: releaseVersion } });
+      ready = (!getReady || getReady()) && (await store.ping());
     } catch {
-      res.status(503).json({
-        error: { code: "DATABASE_UNAVAILABLE", message: "База данных недоступна." },
-      });
+      ready = false;
     }
+    res
+      .status(ready ? 200 : 503)
+      .json({ status: ready ? "ready" : "not_ready", version: releaseVersion });
   });
-
   return router;
 }

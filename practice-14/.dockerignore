@@ -1,5 +1,12 @@
 node_modules
 .git
-coverage
-.env
+.env*
 *.log
+coverage
+tests
+checks
+docs
+tools
+*.md
+sql
+*.yaml

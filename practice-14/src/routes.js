@@ -29,7 +29,13 @@ export function createRoutes(store, options = {}) {
     "/health",
     wrap(async (req, res) => {
       await store.ping();
-      res.status(200).json({ data: { status: "ok" } });
+      res.status(200).json({
+        data: {
+          status: "ok",
+          uptimeSeconds: process.uptime(),
+          memoryBytes: process.memoryUsage().rss,
+        },
+      });
     }),
   );
 

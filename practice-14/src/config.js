@@ -1,28 +1,35 @@
-export function loadConfig(env = process.env) {
-  const host = env.API_HOST ?? "127.0.0.1";
-  const portRaw = env.API_PORT ?? "5505";
-  const port = Number(portRaw);
-  const databaseUrl = env.DATABASE_URL ?? "";
-  const enableDebugReset = env.ENABLE_DEBUG_RESET === "true";
-
-  if (typeof host !== "string" || host.trim() === "" || host.includes(" ") || host.length > 255) {
-    throw new Error("API_HOST должен быть непустой строкой без пробелов не длиннее 255.");
-  }
-
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
-    throw new Error("API_PORT должен быть целым числом от 1024 до 65535.");
-  }
-
-  if (typeof databaseUrl !== "string" || !databaseUrl.startsWith("postgres")) {
-    throw new Error("DATABASE_URL должен быть строкой подключения PostgreSQL.");
-  }
-
+export function readConfig(env = {}) {
+  const {
+    API_HOST: host = "127.0.0.1",
+    API_PORT: raw = "5505",
+    DATABASE_URL: connectionString,
+    ENABLE_DEBUG_RESET: reset = "false",
+    NODE_ENV: environment = "development",
+    LOG_LEVEL: logLevel = "info",
+    RELEASE_VERSION: releaseVersion = "0.0.0-local",
+  } = env;
+  const port = Number(raw);
+  if (!host || /\s/.test(host) || host.length > 255) throw Error("API_HOST");
+  if (!/^\d+$/.test(raw) || !Number.isInteger(port) || port < 1024 || port > 65535)
+    throw Error("API_PORT");
+  if (!connectionString?.trim() || !/^postgres(?:ql)?:\/\//.test(connectionString))
+    throw Error("DATABASE_URL");
+  if (!["true", "false"].includes(reset) || (environment === "production" && reset === "true"))
+    throw Error("ENABLE_DEBUG_RESET");
+  if (!["development", "test", "production"].includes(environment)) throw Error("NODE_ENV");
+  if (!["debug", "info", "warn", "error"].includes(logLevel)) throw Error("LOG_LEVEL");
+  if (!/^[a-zA-Z0-9._-]{1,64}$/.test(releaseVersion)) throw Error("RELEASE_VERSION");
   return {
     host,
     port,
-    databaseUrl,
-    enableDebugReset,
-    releaseVersion: env.RELEASE_VERSION ?? "1.0.0",
-    shutdownTimeoutMs: Number(env.SHUTDOWN_TIMEOUT_MS ?? 10000),
+    connectionString,
+    databaseUrl: connectionString,
+    enableDebugReset: reset === "true",
+    environment,
+    logLevel,
+    releaseVersion,
   };
+}
+export function loadConfig(env = process.env) {
+  return readConfig(env);
 }

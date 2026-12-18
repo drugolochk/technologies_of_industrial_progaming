@@ -1,56 +1,50 @@
+import { setTimeout, clearTimeout } from "node:timers";
 export function createRequestTracker() {
-  let active = 0;
-
+  let count = 0;
+  const listeners = new Set();
   return {
     begin() {
-      active += 1;
+      count++;
     },
     end() {
-      active = Math.max(0, active - 1);
-    },
-    getActive() {
-      return active;
-    },
-    async waitForIdle(timeoutMs) {
-      const started = Date.now();
-
-      while (active > 0 && Date.now() - started < timeoutMs) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
+      if (--count === 0) {
+        for (const resolve of listeners) resolve();
+        listeners.clear();
       }
-
-      return active === 0;
+    },
+    getActive: () => count,
+    waitForIdle() {
+      return count === 0 ? Promise.resolve() : new Promise((resolve) => listeners.add(resolve));
     },
   };
 }
-
-export function installLifecycle({ server, pool, tracker, logger, timeoutMs = 10_000, onStop }) {
-  let stopping = false;
-
-  async function shutdown(signal) {
-    if (stopping) {
-      return;
-    }
-
-    stopping = true;
-    onStop?.();
-    logger?.info("shutdown", { signal });
-
-    await new Promise((resolve) => server.close(resolve));
-    const idle = await tracker.waitForIdle(timeoutMs);
-
-    if (!idle) {
-      logger?.warn("shutdown-timeout", { active: tracker.getActive() });
-    }
-
-    await pool?.end?.();
-  }
-
-  process.on("SIGTERM", () => {
-    void shutdown("SIGTERM");
-  });
-  process.on("SIGINT", () => {
-    void shutdown("SIGINT");
-  });
-
-  return { shutdown, isStopping: () => stopping };
+export function createShutdown({ server, pool, logger, tracker, timeoutMs = 10000 }) {
+  let pending;
+  return function shutdown(signal) {
+    if (pending) return pending;
+    const close = async () => {
+      await new Promise((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      );
+      await tracker?.waitForIdle();
+      await pool.end();
+    };
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        server.closeAllConnections?.();
+        reject(Error("shutdown_timeout"));
+      }, timeoutMs);
+    });
+    pending = Promise.race([close(), deadline])
+      .then(
+        () => logger?.info("shutdown_complete", { signal }),
+        (error) => {
+          logger?.error("shutdown_failed", { signal });
+          throw error;
+        },
+      )
+      .finally(() => clearTimeout(timer));
+    return pending;
+  };
 }
