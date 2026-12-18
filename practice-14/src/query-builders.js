@@ -48,6 +48,13 @@ export function buildUpdateTaskQuery(id, changes) {
     throw new TypeError("changes должен быть объектом.");
   }
 
+  const unknownField = Object.keys(changes).find(
+    (field) => !PATCH_FIELDS.some(([name]) => name === field),
+  );
+  if (unknownField !== undefined) {
+    throw new TypeError(`PATCH содержит неизвестное поле: ${unknownField}.`);
+  }
+
   const assignments = [];
   const values = [];
 

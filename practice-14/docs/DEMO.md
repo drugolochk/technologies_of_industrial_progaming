@@ -8,4 +8,4 @@
 | 3:00–4:00 | docker compose stop db; запросить /health/live и /health/ready; docker compose up -d --wait db | 200 и 503 во время отказа, затем ready 200 |
 | 4:00–5:00 | node --test tests/unit/lifecycle.test.js; docker compose down | Тест варианта 6 и корректное завершение |
 
-Запасной показ при недоступном Docker — открыть [сборку GitHub Actions](https://github.com/drugolochk/technologies_of_industrial_progaming/actions/workflows/quality.yml), показать шаги release:check и Compose smoke. В Word-отчёте сохранены вывод docker ps и ответ с логом одного запроса. Локальные проверки релиза: 79 pass, 0 fail, отдельно 1 pass на PostgreSQL. Повторить без контейнеров можно через npm ci и npm run quality.
+Запасной показ при недоступном Docker — открыть [сборку GitHub Actions](https://github.com/drugolochk/technologies_of_industrial_progaming/actions/workflows/quality.yml), показать шаги release:check и Compose smoke. В Word-отчёте сохранены вывод docker ps и ответ с логом одного запроса. Локальные проверки релиза: 80 pass, 0 fail, отдельно 1 pass на PostgreSQL. Повторить без контейнеров можно через npm ci и npm run quality.
