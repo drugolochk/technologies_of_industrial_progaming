@@ -31,12 +31,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: practice-14/package-lock.json
+          cache-dependency-path: |
+            practice-13/package-lock.json
+            practice-14/package-lock.json
+      - name: Practice 13 quality checks
+        working-directory: practice-13
+        run: |
+          npm ci
+          npm run quality
       - run: npm ci
       - run: npm run release:check
         env:
           DATABASE_URL: postgresql://tip_app:tip_app@127.0.0.1:5432/tip_tasks_test
-      - run: docker build --tag tip-pr14:1.0.0 .
+      - run: docker build --tag tip-pr14:1.0.1 .
       - name: Compose smoke and container evidence
         env:
           POSTGRES_PASSWORD: ci_ephemeral_practice

@@ -1,4 +1,4 @@
-# ПР14 · Релиз API задач 1.0.0
+# ПР14 · Релиз API задач 1.0.1
 
 Вариант 6. Express обслуживает CRUD задач и категории, PostgreSQL 18 хранит данные в именованном томе. У каждого HTTP-запроса есть серверный идентификатор. При остановке сервер завершает активные запросы и закрывает пул. Общий предел ожидания — 10 секунд.
 
@@ -45,13 +45,20 @@ npm start
 | ENABLE_DEBUG_RESET | По умолчанию false. В production значение true отклоняется |
 | NODE_ENV | development, test или production |
 | LOG_LEVEL | debug, info, warn или error |
-| RELEASE_VERSION | Версия выпуска, в Compose 1.0.0 |
+| RELEASE_VERSION | Версия выпуска, в Compose 1.0.1 |
 | SMOKE_BASE_URL | Базовый адрес уже работающего API для smoke |
 
 ## Подтверждение выпуска
 
-79 быстрых тестов и один отдельный тест HTTP ↔ PostgreSQL прошли. Покрытие строк 93,02%, функций 96,43%, ветвей 88,85%. Вариант 6 проверяет удержание пула до завершения последнего активного запроса. Для отдельного запуска используйте `node --test tests/unit/lifecycle.test.js`. Проверки CI включают quality, подготовку БД, реальный CRUD, состав релиза, сборку образа и Compose smoke.
+80 быстрых тестов и один отдельный тест HTTP ↔ PostgreSQL прошли. Покрытие строк 93,07%, функций 96,51%, ветвей 89,05%. Вариант 6 проверяет удержание пула до завершения последнего активного запроса. Для отдельного запуска используйте `node --test tests/unit/lifecycle.test.js`. Проверки CI включают quality, подготовку БД, реальный CRUD, состав релиза, сборку образа и Compose smoke.
 
 `/health/live` проверяет процесс без обращения к базе. `/health/ready` проверяет PostgreSQL и возвращает 503 при отказе. `/api/health` показывает статус, время работы процесса в секундах и его RSS в байтах. Сопоставьте заголовок X-Request-Id с полем requestId в JSON-журнале.
 
-Релиз рассчитан на одну учебную машину, без авторизации и публичного TLS. Точную ревизию аннотированного тега даёт `git rev-list -n 1 v1.0.0`. [Эксплуатация](docs/OPERATIONS.md) · [Сценарий защиты](docs/DEMO.md) · [История версий](CHANGELOG.md) · [GitHub Actions](https://github.com/drugolochk/technologies_of_industrial_progaming/actions/workflows/quality.yml).
+Релиз рассчитан на одну учебную машину, без авторизации и публичного TLS. Выпуск 1.0.1 отклоняет PATCH с неизвестным полем на уровне SQL-билдера. Добавлен тест на сочетание неизвестного поля и допустимого `completed: false`. Предыдущий выпуск 1.0.0 доступен по своему тегу.
+
+- [Аннотированный тег v1.0.1](https://github.com/drugolochk/technologies_of_industrial_progaming/tree/v1.0.1)
+- [Коммиты выпуска v1.0.1](https://github.com/drugolochk/technologies_of_industrial_progaming/commits/v1.0.1/)
+- [Исходный релизный коммит v1.0.0](https://github.com/drugolochk/technologies_of_industrial_progaming/commit/def526b079d86ebaa5574a301329f2d0566bf09a)
+- [Успешная проверка исходного выпуска в GitHub Actions](https://github.com/drugolochk/technologies_of_industrial_progaming/actions/runs/50401057419)
+
+[Эксплуатация](docs/OPERATIONS.md) · [Сценарий защиты](docs/DEMO.md) · [История версий](CHANGELOG.md) · [GitHub Actions](https://github.com/drugolochk/technologies_of_industrial_progaming/actions/workflows/quality.yml).

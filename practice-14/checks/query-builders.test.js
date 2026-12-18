@@ -61,6 +61,15 @@ test("пустой PATCH отклоняется до SQL", () => {
   assert.throws(() => buildUpdateTaskQuery(4, {}), TypeError);
 });
 
+test("PATCH с неизвестным полем отклоняется, даже если содержит completed=false", () => {
+  for (const changes of [{ unknown: true }, { completed: false, unknown: true }]) {
+    assert.throws(() => buildUpdateTaskQuery(4, changes), {
+      name: "TypeError",
+      message: "PATCH содержит неизвестное поле: unknown.",
+    });
+  }
+});
+
 test("только completed=false в SET", () => {
   const query = buildUpdateTaskQuery(4, { completed: false });
   assert.match(query.text, /SET completed = \$1 WHERE id = \$2/);
